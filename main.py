@@ -147,11 +147,13 @@ def add_movies(req:MovieRequest, db:Session=Depends(get_db)):
         total_seats=req.total_seats,
         movie_revenue=req.movie_revenue,
         oscar_nominated=req.oscar_nominated,
-        production_house=req.production_house,
+        production_id=req.production_house,
         release_year=req.release_year,
         actor_id=req.actor_id)
     
     return moviee
+
+
 
 
 # @app.get("/get_all_movies",response_model=List[MovieResponse])

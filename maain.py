@@ -1,6 +1,6 @@
 
 from fastapi import FastAPI, HTTPException,Depends
-from pydantic import BaseModel
+from pydantic import BaseModel,EmailStr,model_validator
 import random
 from typing import List,Optional
 from datetime import date
@@ -9,6 +9,10 @@ from sqlalchemy.orm import Session
 from Movie import Movieclass
 from Actors import ActorClass
 from Nationality import NationalityClass
+from ProductionHouse import ProductionHouseClass
+from Auth import SignUp
+from datetime import date
+from typing_extensions import Self
 from database import get_db,get_movie,get_movie_byID,get_actors_above_50,get_All_Actor,get_All_Actor_ofMovieID,get_Actor_byID,get_Actors_fromUSA,update_ActorName,get_All_Nationalities,get_Nationality_byID,add_Movie,add_Actors,Add_Nationality
 # from file_handler import add_m_tconnections , update_actors_in_file
 
@@ -20,13 +24,15 @@ app = FastAPI(
 movie_obj=Movieclass()
 actor_obj=ActorClass()
 nationality_obj=NationalityClass()
+productionHouse_obj=ProductionHouseClass()
+signUp_object=SignUp()
 
 class MovieRequest(BaseModel):
     title:Optional[str]=None
     total_seats:Optional[int]=None
     movie_revenue:Optional[int]=None
     oscar_nominated:Optional[bool]=None
-    production_house:Optional[str]=None
+    production_id:Optional[int]=None
     release_year:Optional[date]=None
     actor_id:List[int]
 
@@ -35,7 +41,7 @@ class MovieResponse(BaseModel):
     total_seats:Optional[int]=None
     movie_revenue:Optional[int]=None
     oscar_nominated:Optional[bool]=None
-    production_house:Optional[str]=None
+    production_id:Optional[int]=None
     release_year:Optional[date]=None
     actor_id:List[int]=[]
     
@@ -44,7 +50,7 @@ class MovieResponseWithoutActorID(BaseModel):
     total_seats:Optional[int]=None
     movie_revenue:Optional[int]=None
     oscar_nominated:Optional[bool]=None
-    production_house:Optional[str]=None
+    production_id:Optional[int]=None
     release_year:Optional[date]=None
     
 
@@ -82,9 +88,60 @@ class NationalityResponse(BaseModel):
     country_name:str
     continent:str
     hemisphere:str
+
+class ProductionRequest(BaseModel):
+    name:str
+    detail:str
+    country:str
+    founded_year:int 
+
+class ProductionResponse(BaseModel):
+    name:str
+    detail:str
+    country:str
+    founded_year:int 
     
+class SignUPRequest(BaseModel):
+    user_name:str
+    email:EmailStr
+    password:str
+    Date:date
     
+class SignUPResponse(BaseModel):
+    user_name:str
+    email:EmailStr
+    password:str
+    Date:date 
     
+class SignUPResponseAdd(BaseModel):
+    message: str
+    user_name: Optional[str] = None
+    email: Optional[str] = None
+    password: Optional[str] = None
+    Date: Optional[date] = None
+    
+class SignINRequest(BaseModel):
+    user_name: Optional[str] = None
+    email: Optional[EmailStr] = None
+    password:str
+    
+    @model_validator(mode="after")
+    def check_username_or_email(self)->Self:
+        user_name=self.user_name
+        email=self.email
+        if not user_name and not email:
+            raise ValueError("either username and email must provided")
+        return self
+    
+
+class SignINResponse(BaseModel):
+    message:str
+    
+class LogoutRequest(BaseModel):
+    signup_id:int
+class LogoutResponse(BaseModel):
+    message:str
+      
 # class UpdateActor(BaseModel):
 #     new_actor:str
 #     old_actor:str
@@ -153,6 +210,19 @@ class updateActorRequest(BaseModel):
 #         release_year=movie.release_year,
 #         actor_id=actor_ids
 #     )
+
+@app.post("/SignUP",response_model=SignUPResponseAdd)
+def SignUp(req:SignUPRequest,db:Session=Depends(get_db)):
+    return signUp_object.add_Signup_Info(db,req)
+
+@app.post("/SignIN",response_model=SignINResponse)
+def SignIn(req:SignINRequest,db:Session=Depends(get_db)):
+    return signUp_object.add_Signin_Info(db,req)
+
+@app.post("/Logout",response_model=LogoutResponse)
+def Logout(req:LogoutRequest,db:Session=Depends(get_db)):
+    return signUp_object.add_Logout_Info(db,req)
+    
 
 @app.post("/add_movies",response_model=MovieResponse)
 def add_movies(req:MovieRequest, db:Session=Depends(get_db)):
@@ -253,8 +323,21 @@ def get_all_nationalities(db:Session=Depends(get_db)):
 def get_nationality_by_id(nationality_id:int ,db:Session=Depends(get_db)):
     return nationality_obj.get_NationalityByID_func(db,nationality_id)
     
+@app.post("/add_production_house",response_model=ProductionResponse)
+def add_productionHouse(req:ProductionRequest,db:Session=Depends(get_db)):
+    return productionHouse_obj.add_productionHouse_func(db,req)
     
-    
+@app.get("/get_all_productionHouses",response_model=List[ProductionResponse])
+def get_all_productionHouses(db:Session=Depends(get_db)):
+    return productionHouse_obj.get_All_productionHouse_func(db)
+
+@app.get("/get_productonHouse_byID",response_model=ProductionResponse)
+def get_productonHouse_byID(production_id:int,db:Session=Depends(get_db)):
+    return productionHouse_obj.get_ProductionHouse_byID(db,production_id)
+
+@app.get("/search_productionHouse_byDetail",response_model=List[ProductionResponse])
+def search_productionHouse_byDetail(detail:str,db:Session=Depends(get_db)):
+    return productionHouse_obj.search_productionHouses_byDetail(db,detail)
     
 # # class Movie:
 # #     def __init__(self,title: Optional[str] = None,total_seats: Optional[int] = None,movie_revenue: Optional[int] = None,oscar_nominated: Optional[bool] = None,

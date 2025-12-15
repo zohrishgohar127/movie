@@ -1,10 +1,23 @@
 
 from sqlalchemy.orm import declarative_base,relationship
-from sqlalchemy import Column,Integer,String,Date,JSON,Boolean,Table,ForeignKey
+from sqlalchemy import Column,Integer,String,Date,JSON,Boolean,Table,ForeignKey,DATE
 Base=declarative_base()
 
 movie_actor=Table("movie_actor",Base.metadata,Column("movie_id",Integer,ForeignKey("movies.movie_id"),primary_key=True),
                   Column("actor_id",Integer,ForeignKey("actors.actor_id"),primary_key=True))
+class SignUP(Base):
+    __tablename__="signUp"
+    sigup_id=Column(Integer,primary_key=True)
+    user_name=Column(String,nullable=False,unique=True)
+    email=Column(String,nullable=False,unique=True)
+    password=Column(String,nullable=False)
+    Date=Column(DATE,nullable=False)
+    user_session=Column(Boolean,default=False,nullable=False)
+    
+
+    
+
+    
 
 class Nationality(Base):
     __tablename__="nationality"
@@ -27,6 +40,17 @@ class Actor(Base):
     nationality=relationship("Nationality",back_populates="actor")
     # movies=relationship("Movie",back_populates="actors")
     movies=relationship("Movie",secondary=movie_actor,back_populates="actors")
+    
+class ProductionHouse(Base):
+    __tablename__="production_house"
+    production_id=Column(Integer,primary_key=True)
+    name=Column(String,nullable=False)
+    detail=Column(String,nullable=False)
+    country=Column(String,nullable=False)
+    founded_year=Column(Integer,nullable=False)
+    
+    movies=relationship("Movie", back_populates="production")
+    
 
 class Movie(Base):
     __tablename__="movies"
@@ -36,13 +60,15 @@ class Movie(Base):
     total_seats=Column(Integer,nullable=False)
     movie_revenue=Column(Integer,nullable=True)
     oscar_nominated=Column(Boolean)
-    production_house=Column(String,nullable=False)
     release_year=Column(Date,nullable=False)
+    production_id=Column(Integer,ForeignKey("production_house.production_id"),nullable=False)
     
     # actor_id=Column(Integer,ForeignKey("actors.actor_id")) 
     # actors=relationship("Actor",back_populates="movies")
     
     actors=relationship("Actor", secondary=movie_actor,back_populates="movies")
+    production=relationship("ProductionHouse",back_populates="movies")
+    
     
     
 
